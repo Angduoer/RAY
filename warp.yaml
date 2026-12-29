@@ -2,15 +2,33 @@ mixed-port: 7890
 allow-lan: false
 mode: rule
 log-level: info
-ipv6: true
+ipv6: false
 dns:
   enable: true
-  ipv6: true
+  ipv6: false
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+  - '*.lan'
+  - '*.local'
+  - time.*.com
+  - ntp.*.com
+  - +.msftconnecttest.com
+  - +.msftncsi.com
+  default-nameserver:
+  - 223.5.5.5
+  - 119.29.29.29
   nameserver:
-  - 1.1.1.1
-  - 8.8.8.8
+  - https://dns.alidns.com/dns-query
+  - https://doh.pub/dns-query
+  nameserver-policy:
+    geosite:cn:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+    geosite:geolocation-!cn:
+    - https://1.1.1.1/dns-query#WARP优选
+    - https://8.8.8.8/dns-query#WARP优选
+  respect-rules: true
 proxies:
 - name: WARP-195.5
   type: wireguard
@@ -29,6 +47,7 @@ proxies:
   dns:
   - 1.1.1.1
   - 8.8.8.8
+  persistent-keepalive: 25
 - name: WARP-195.1
   type: wireguard
   server: 162.159.195.1
@@ -46,6 +65,7 @@ proxies:
   dns:
   - 1.1.1.1
   - 8.8.8.8
+  persistent-keepalive: 25
 - name: WARP-195.10
   type: wireguard
   server: 162.159.195.10
@@ -63,6 +83,7 @@ proxies:
   dns:
   - 1.1.1.1
   - 8.8.8.8
+  persistent-keepalive: 25
 - name: WARP-195.5-p500
   type: wireguard
   server: 162.159.195.5
@@ -80,6 +101,7 @@ proxies:
   dns:
   - 1.1.1.1
   - 8.8.8.8
+  persistent-keepalive: 25
 proxy-groups:
 - name: WARP优选
   type: fallback
@@ -92,5 +114,29 @@ proxy-groups:
   interval: 600
   lazy: true
 rules:
+- IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+- IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+- IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+- IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+- GEOSITE,cn,DIRECT
 - GEOIP,CN,DIRECT
 - MATCH,WARP优选
+profile:
+  store-selected: true
+  store-fake-ip: true
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  sniff:
+    TLS:
+      ports:
+      - 443
+      - 8443
+    HTTP:
+      ports:
+      - 80
+      - 8080-8880
+    QUIC:
+      ports:
+      - 443
+      - 8443
